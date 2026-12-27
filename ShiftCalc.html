@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ShiftCalc" />
+  <title>ShiftCalc</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --navy: #0f172a;
+      --emerald: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      padding-bottom: calc(7rem + env(safe-area-inset-bottom));
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    #main-header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(15, 23, 42, 0.96); color: #fff;
+      border-bottom: 1px solid #1e293b;
+      padding-top: env(safe-area-inset-top);
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+    #main-header.header-hidden { transform: translateY(-105%); opacity: 0; pointer-events: none; }
+    .container { max-width: 1152px; margin: 0 auto; padding: 0 12px; }
+    .header-inner { padding: 10px 0; }
+    .top-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-badge {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: rgba(16, 185, 129, 0.2); border: 1px solid rgba(52, 211, 153, 0.35);
+      display: grid; place-items: center; color: #34d399; font-weight: 900;
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 900; }
+    .brand p { margin: 0; font-size: 11px; color: #94a3b8; }
+
+    .btn { border: 0; border-radius: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn:active { transform: scale(0.97); }
+    .btn-reset-all { background: #e11d48; color: #fff; font-size: 12px; padding: 6px 10px; }
+
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: #1e293b; padding: 3px; border-radius: 10px; }
+    .shift-tab { background: transparent; color: #cbd5e1; border: 0; border-radius: 7px; padding: 7px 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .shift-tab.active { background: #10b981; color: #022c22; font-weight: 900; }
+
+    main.container { padding-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 1px 2px rgba(15,23,42,0.05); }
+    .toolbar { padding: 12px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .pill { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; color: #475569; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .pill.on-m { background: #f3e8ff; border-color: #c084fc; color: #3b0764; }
+    .pill.on-f4 { background: #fef3c7; border-color: #fbbf24; color: #451a03; }
+
+    .grid-cafes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .cafe-card { overflow: hidden; display: flex; flex-direction: column; }
+    .cafe-head { background: #1e293b; color: #fff; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; }
+    .cafe-title { display: flex; align-items: center; gap: 8px; font-weight: 900; }
+    .dot { width: 10px; height: 10px; border-radius: 999px; }
+    .cafe-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; }
+    .row label { font-size: 12px; font-weight: 700; color: #334155; }
+    .row input { width: 124px; text-align: left; font-weight: 800; font-size: 14px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px; color: #1d4ed8; outline: none; }
+    .row.deficit { background: #fff1f2; border-color: #fecdd3; }
+    .row.deficit label { color: #881337; }
+    .row.deficit input { color: #be123c; border-color: #fda4af; }
+
+    .res-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 10px; border: 1px solid #fde68a; background: #fffbeb; color: #78350f; font-size: 12px; font-weight: 800; cursor: pointer; }
+    .res-row.indigo { background: #eef2ff; border-color: #c7d2fe; color: #312e81; }
+    .res-row.cash { background: #ecfdf5; border: 2px solid #34d399; color: #064e3b; padding: 11px 12px; font-size: 13px; }
+    .divider { border-top: 1px dashed #cbd5e1; margin: 2px 0; }
+
+    .summary { background: linear-gradient(90deg, #064e3b, #065f46, #115e59); color: #fff; padding: 16px; }
+    .summary-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .grand-cash { font-size: 30px; font-weight: 900; margin-top: 4px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; background: rgba(0,0,0,0.22); padding: 10px; border-radius: 12px; font-size: 12px; }
+    .actions { display: flex; flex-direction: column; gap: 8px; min-width: 210px; }
+    .btn-white { background: #fff; color: #064e3b; padding: 10px 14px; font-size: 13px; }
+    .btn-wa { background: #25d366; color: #0f172a; padding: 10px 14px; font-size: 13px; text-decoration: none; }
+
+    .preview { margin-top: 12px; background: rgba(2, 6, 23, 0.8); border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 12px; padding: 10px; }
+    .preview textarea { width: 100%; background: #0f172a; color: #f1f5f9; border: 1px solid #334155; border-radius: 8px; padding: 8px; font-size: 12px; margin-top: 8px; }
+
+    #toast-container { position: fixed; bottom: 14px; left: 12px; right: 12px; z-index: 50; pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
+    .toast { pointer-events: auto; background: #0f172a; color: #fff; border: 1px solid #334155; border-radius: 14px; padding: 11px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 700; }
+    .eq-pulse { animation: pulse 0.25s ease-out; }
+    @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(0.98); } 100% { transform: scale(1); } }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header id="main-header">
+    <div class="container header-inner">
+      <div class="top-row">
+        <div class="brand">
+          <div class="brand-badge">=</div>
+          <div>
+            <h1>ShiftCalc</h1>
+            <p>Offline • Auto-save</p>
+          </div>
+        </div>
+        <button type="button" class="btn btn-reset-all" onclick="resetCurrentShift()">تصفير الكل</button>
+      </div>
+      <div class="tabs">
+        <button id="tab-long" type="button" class="shift-tab" onclick="switchShift('long')">Long</button>
+        <button id="tab-between" type="button" class="shift-tab" onclick="switchShift('between')">Between</button>
+        <button id="tab-night" type="button" class="shift-tab" onclick="switchShift('night')">Night</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card toolbar">
+      <div style="font-size:12px;font-weight:800;color:#334155;">
+        النظام: <span id="fixed-method-label">الأساسية (3 خطوات)</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <button id="pill-m-btn" type="button" class="pill" onclick="toggleCafeteriaM()">M: <span id="pill-m-status">مفعّل</span></button>
+        <button id="pill-f4-btn" type="button" class="pill" onclick="toggleCafeteriaF4()">4th: <span id="pill-f4-status">مخفي</span></button>
+      </div>
+    </section>
+
+    <section id="cafeterias-grid" class="grid-cafes"></section>
+
+    <section class="card summary">
+      <div class="summary-top">
+        <div>
+          <div style="font-size:12px;opacity:0.9;">
+            <span id="summary-shift-badge">Long</span> • <span id="summary-cafes-badge">(LG + G + M)</span>
+          </div>
+          <div style="font-size:14px;font-weight:700;margin-top:2px;">إجمالي صافي الكاش (بعد العجز)</div>
+          <div id="grand-cash-total" class="grand-cash tabular-nums">0.00</div>
+        </div>
+
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <div class="stats tabular-nums">
+            <div><div style="opacity:0.8;">المبيعات</div><div id="grand-sales-total" style="font-weight:900;color:#fcd34d;">0.00</div></div>
+            <div><div style="opacity:0.8;">الفيزا</div><div id="grand-visa-total" style="font-weight:900;color:#c7d2fe;">0.00</div></div>
+            <div><div style="opacity:0.8;">العجز</div><div id="grand-deficit-total" style="font-weight:900;color:#fda4af;">0.00</div></div>
+          </div>
+
+          <div class="actions">
+            <button type="button" class="btn btn-white" onclick="copyShiftSummary()">نسخ ملخص الشيفت</button>
+            <button type="button" class="btn btn-wa" onclick="copyHandoverMessage()">تسليم الشفت القادم</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="preview-box" class="preview hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="preview-title" style="font-size:12px;font-weight:800;color:#6ee7b7;">معاينة</span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn" style="background:#1e293b;color:#fff;padding:5px 9px;font-size:11px;" onclick="selectPreviewText()">نسخ</button>
+            <a id="preview-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="padding:5px 9px;font-size:11px;">واتساب</a>
+            <button type="button" class="btn" style="background:transparent;color:#94a3b8;padding:5px 8px;" onclick="closePreviewBox()">✕</button>
+          </div>
+        </div>
+        <textarea id="preview-textarea" readonly rows="7"></textarea>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast-container"></div>
+
+  <script>
+    const STORAGE_KEY = 'shiftcalc_v2_offline';
+    const SHIFT_META = {
+      long: { label: 'Long', fixedMethod: 'basic', methodLabel: 'الأساسية (3 خطوات)' },
+      between: { label: 'Between', fixedMethod: 'basic', methodLabel: 'الأساسية (3 خطوات)' },
+      night: { label: 'Night', fixedMethod: 'extended', methodLabel: 'الموسعة (5 خطوات)' },
+    };
+    const CAFETERIAS = [
+      { id: 'lg', name: 'LG', color: '#2563eb' },
+      { id: 'g', name: 'G', color: '#0d9488' },
+      { id: 'm', name: 'M', color: '#9333ea' },
+      { id: 'f4', name: '4th floor', color: '#f59e0b' },
+    ];
+    const emptyCafe = () => ({ totalToday:'', prevShift:'', currentVal:'', totalVisa:'', prevVisa:'', summaryVisa:'', deficit:'' });
+    const defaultState = () => ({
+      activeShift: 'long',
+      shifts: {
+        long: { method:'basic', includeM:true, includeF4:false, cafes:{ lg:emptyCafe(), g:emptyCafe(), m:emptyCafe(), f4:emptyCafe() } },
+        between: { method:'basic', includeM:true, includeF4:false, cafes:{ lg:emptyCafe(), g:emptyCafe(), m:emptyCafe(), f4:emptyCafe() } },
+        night: { method:'extended', includeM:true, includeF4:false, cafes:{ lg:emptyCafe(), g:emptyCafe(), m:emptyCafe(), f4:emptyCafe() } },
+      }
+    });
+
+    let appState = loadState();
+    let undoBackup = null;
+    let toastTimeout = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const p = JSON.parse(raw);
+        const d = defaultState();
+        const merge = (k) => {
+          const out = { ...d.shifts[k].cafes };
+          Object.keys(out).forEach(cid => out[cid] = { ...emptyCafe(), ...(p.shifts?.[k]?.cafes?.[cid] || {}) });
+          return out;
+        };
+        return {
+          activeShift: p.activeShift || 'long',
+          shifts: {
+            long: { ...d.shifts.long, ...(p.shifts?.long || {}), cafes: merge('long') },
+            between: { ...d.shifts.between, ...(p.shifts?.between || {}), cafes: merge('between') },
+            night: { ...d.shifts.night, ...(p.shifts?.night || {}), cafes: merge('night') },
+          }
+        };
+      } catch { return defaultState(); }
+    }
+    function saveState() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch {} }
+    const parseNum = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g,'').trim()); return Number.isFinite(n) ? n : 0; };
+    const fmt = (n) => (Number.isFinite(n) ? n : 0).toLocaleString('en-US', { minimumFractionDigits:2, maximumFractionDigits:2 });
+    const rawNum = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g,'').trim()); return Number.isFinite(n) ? String(n) : '0'; };
+
+    function calculateCafe(inp, method) {
+      const totalToday = parseNum(inp.totalToday), prevShift = parseNum(inp.prevShift), currentVal = parseNum(inp.currentVal);
+      const totalVisa = parseNum(inp.totalVisa), prevVisa = parseNum(inp.prevVisa), summaryVisa = parseNum(inp.summaryVisa), deficit = parseNum(inp.deficit);
+      if (method === 'basic') {
+        const resA = totalToday - prevShift, resB = totalVisa - prevVisa, netCash = (resA - resB) - deficit;
+        return { resA, resB, resC: netCash, netSales: resA, netVisa: resB, deficit, netCash };
+      }
+      const resA = totalToday - prevShift, resB = resA + currentVal, resC = totalVisa - prevVisa, resD = resC + summaryVisa, netCash = (resB - resD) - deficit;
+      return { resA, resB, resC, resD, netSales: resB, netVisa: resD, deficit, netCash };
+    }
+
+    function getActiveCafes(s) { return CAFETERIAS.filter(c => c.id === 'm' ? s.includeM : c.id === 'f4' ? s.includeF4 : true); }
+    function switchShift(k) { appState.activeShift = k; appState.shifts[k].method = SHIFT_META[k].fixedMethod; saveState(); renderApp(); }
+    function toggleCafeteriaM() { const s = appState.shifts[appState.activeShift]; s.includeM = !s.includeM; saveState(); renderApp(); }
+    function toggleCafeteriaF4() { const s = appState.shifts[appState.activeShift]; s.includeF4 = !s.includeF4; saveState(); renderApp(); }
+    function handleInputChange(cid, field, val) { appState.shifts[appState.activeShift].cafes[cid][field] = val; saveState(); updateCalculatedDisplays(); }
+
+    function triggerEquals(el, label) {
+      updateCalculatedDisplays();
+      if (el) { el.classList.remove('eq-pulse'); void el.offsetWidth; el.classList.add('eq-pulse'); }
+      const v = el?.querySelector('[id^="out-"]')?.textContent || '';
+      showToast(`= ${label}${v ? ' (' + v + ')' : ''}`, false);
+    }
+
+    function resetSingleCafe(cid) {
+      const k = appState.activeShift, s = appState.shifts[k];
+      undoBackup = { shiftKey: k, cafes: JSON.parse(JSON.stringify(s.cafes)) };
+      s.cafes[cid] = emptyCafe(); saveState(); renderApp(); showToast(`تم تصفير ${cid.toUpperCase()}`, true);
+    }
+    function resetCurrentShift() {
+      const k = appState.activeShift, s = appState.shifts[k];
+      undoBackup = { shiftKey: k, cafes: JSON.parse(JSON.stringify(s.cafes)) };
+      s.cafes = { lg:emptyCafe(), g:emptyCafe(), m:emptyCafe(), f4:emptyCafe() }; saveState(); renderApp(); showToast('تم تصفير الشيفت', true);
+    }
+    function undoLastReset() {
+      if (!undoBackup) return;
+      appState.activeShift = undoBackup.shiftKey; appState.shifts[undoBackup.shiftKey].cafes = undoBackup.cafes;
+      undoBackup = null; saveState(); renderApp(); showToast('تم التراجع ✓', false);
+    }
+
+    function updateCalculatedDisplays() {
+      const s = appState.shifts[appState.activeShift], active = getActiveCafes(s);
+      let cash=0, sales=0, visa=0, def=0;
+      active.forEach(c => {
+        const calc = calculateCafe(s.cafes[c.id], s.method);
+        cash += calc.netCash; sales += calc.netSales; visa += calc.netVisa; def += calc.deficit;
+        const set = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = fmt(v); };
+        set(`out-${c.id}-a`, calc.resA); set(`out-${c.id}-b`, calc.resB); set(`out-${c.id}-c`, calc.resC); set(`out-${c.id}-d`, calc.resD); set(`out-${c.id}-cash`, calc.netCash);
+      });
+      document.getElementById('grand-cash-total').textContent = fmt(cash);
+      document.getElementById('grand-sales-total').textContent = fmt(sales);
+      document.getElementById('grand-visa-total').textContent = fmt(visa);
+      document.getElementById('grand-deficit-total').textContent = fmt(def);
+    }
+
+    const rowInp = (cid, f, lbl, val, isDef=false) =>
+      `<div class="row ${isDef?'deficit':''}"><label for="inp-${cid}-${f}">${lbl}</label><input id="inp-${cid}-${f}" type="number" inputmode="decimal" step="any" placeholder="0.00" value="${val??''}" oninput="handleInputChange('${cid}','${f}',this.value)"></div>`;
+    const rowRes = (id, lbl, cls='') =>
+      `<div class="res-row ${cls}" onclick="triggerEquals(this,'${lbl}')"><span>🔒 ${lbl}</span><span id="${id}" class="tabular-nums">0.00</span></div>`;
+
+    function renderApp() {
+      const k = appState.activeShift, s = appState.shifts[k], active = getActiveCafes(s);
+      ['long','between','night'].forEach(t => document.getElementById(`tab-${t}`).classList.toggle('active', t === k));
+      document.getElementById('fixed-method-label').textContent = SHIFT_META[k].methodLabel;
+      document.getElementById('summary-shift-badge').textContent = SHIFT_META[k].label;
+      document.getElementById('summary-cafes-badge').textContent = `(${active.map(c=>c.name).join(' + ')})`;
+
+      const pm = document.getElementById('pill-m-btn');
+      pm.className = 'pill ' + (s.includeM ? 'on-m' : '');
+      document.getElementById('pill-m-status').textContent = s.includeM ? 'مفعّل' : 'مخفي';
+
+      const pf = document.getElementById('pill-f4-btn');
+      pf.className = 'pill ' + (s.includeF4 ? 'on-f4' : '');
+      document.getElementById('pill-f4-status').textContent = s.includeF4 ? 'مفعّل' : 'مخفي';
+
+      document.getElementById('cafeterias-grid').innerHTML = active.map(c => {
+        const inp = s.cafes[c.id];
+        const body = s.method === 'basic'
+          ? `${rowInp(c.id,'totalToday','توتال اليوم',inp.totalToday)}${rowInp(c.id,'prevShift','الشيفت السابق',inp.prevShift)}${rowRes(`out-${c.id}-a`,'ناتج A (المبيعات)')}
+             <div class="divider"></div>
+             ${rowInp(c.id,'totalVisa','توتال الفيزا',inp.totalVisa)}${rowInp(c.id,'prevVisa','فيزا السابق',inp.prevVisa)}${rowRes(`out-${c.id}-b`,'ناتج B (الفيزا)','indigo')}
+             <div class="divider"></div>${rowInp(c.id,'deficit','العجز',inp.deficit,true)}${rowRes(`out-${c.id}-cash`,'صافي الكاش','cash')}`
+          : `${rowInp(c.id,'totalToday','توتال اليوم',inp.totalToday)}${rowInp(c.id,'prevShift','الشيفت السابق',inp.prevShift)}${rowRes(`out-${c.id}-a`,'ناتج A')}${rowInp(c.id,'currentVal','الحالي',inp.currentVal)}${rowRes(`out-${c.id}-b`,'ناتج B (المبيعات)')}
+             <div class="divider"></div>
+             ${rowInp(c.id,'totalVisa','توتال الفيزا',inp.totalVisa)}${rowInp(c.id,'prevVisa','فيزا السابق',inp.prevVisa)}${rowRes(`out-${c.id}-c`,'ناتج C','indigo')}${rowInp(c.id,'summaryVisa','ملخص الفيزا',inp.summaryVisa)}${rowRes(`out-${c.id}-d`,'ناتج D (الفيزا)','indigo')}
+             <div class="divider"></div>${rowInp(c.id,'deficit','العجز',inp.deficit,true)}${rowRes(`out-${c.id}-cash`,'صافي الكاش','cash')}`;
+        return `<article class="card cafe-card"><div class="cafe-head"><div class="cafe-title"><span class="dot" style="background:${c.color}"></span>${c.name}</div><button type="button" class="btn" style="background:#334155;color:#fff;padding:5px 9px;font-size:11px;" onclick="resetSingleCafe('${c.id}')">تصفير</button></div><div class="cafe-body">${body}</div></article>`;
+      }).join('');
+      updateCalculatedDisplays();
+    }
+
+    function copyText(text, msg, wa=null) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch {}
+      document.body.removeChild(ta);
+      showToast(ok ? msg : 'النص جاهز بالأسفل', false, wa);
+    }
+
+    function openPreview(title, text) {
+      document.getElementById('preview-title').textContent = title;
+      document.getElementById('preview-textarea').value = text;
+      document.getElementById('preview-wa-link').href = `https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`;
+      document.getElementById('preview-box').classList.remove('hidden');
+    }
+    function selectPreviewText() { const t = document.getElementById('preview-textarea'); t.focus(); t.select(); try { document.execCommand('copy'); showToast('تم النسخ ✓', false); } catch {} }
+    function closePreviewBox() { document.getElementById('preview-box').classList.add('hidden'); }
+
+    function copyShiftSummary() {
+      const k = appState.activeShift, s = appState.shifts[k], active = getActiveCafes(s);
+      let cash=0, visa=0, sales=0, def=0;
+      const lines = [`📊 تقرير ${SHIFT_META[k].label}`];
+      active.forEach(c => {
+        const calc = calculateCafe(s.cafes[c.id], s.method);
+        cash += calc.netCash; visa += calc.netVisa; sales += calc.netSales; def += calc.deficit;
+        lines.push(`${c.name}: مبيعات ${fmt(calc.netSales)} | فيزا ${fmt(calc.netVisa)} | كاش ${fmt(calc.netCash)}`);
+      });
+      lines.push(`إجمالي الكاش: ${fmt(cash)} | الفيزا: ${fmt(visa)} | العجز: ${fmt(def)}`);
+      const txt = lines.join('
+');
+      openPreview('ملخص الشيفت', txt); copyText(txt, 'تم النسخ ✓', txt);
+    }
+
+    function copyHandoverMessage() {
+      const k = appState.activeShift, s = appState.shifts[k], active = getActiveCafes(s);
+      const blocks = active.map(c => {
+        const i = s.cafes[c.id];
+        return k === 'night' ? `${c.name}
+سيستم = ${rawNum(i.currentVal)}
+فيزا = ${rawNum(i.summaryVisa)}` : `${c.name}
+سيستم = ${rawNum(i.totalToday)}
+فيزا = ${rawNum(i.totalVisa)}`;
+      });
+      const txt = `تسليم ${SHIFT_META[k].label}
+
+${blocks.join('
+
+')}`;
+      openPreview('تسليم الشفت', txt); copyText(txt, 'تم النسخ ✓', txt);
+    }
+
+    function showToast(msg, allowUndo, wa=null) {
+      const box = document.getElementById('toast-container');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      const action = allowUndo ? `<button type="button" class="btn" style="background:#fbbf24;color:#0f172a;padding:6px 10px;font-size:12px;" onclick="undoLastReset()">تراجع</button>`
+        : wa ? `<a href="https://api.whatsapp.com/send?text=${encodeURIComponent(wa)}" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="padding:6px 10px;font-size:12px;">واتساب</a>` : '';
+      box.innerHTML = `<div class="toast"><span>${msg}</span>${action}</div>`;
+      toastTimeout = setTimeout(() => { box.innerHTML = ''; undoBackup = null; }, 4000);
+    }
+
+    let lastY = 0;
+    window.addEventListener('scroll', () => {
+      const h = document.getElementById('main-header'), y = window.scrollY || 0;
+      if (y <= 20) h.classList.remove('header-hidden');
+      else if (y > lastY && y > 60) h.classList.add('header-hidden');
+      else if (y < lastY) h.classList.remove('header-hidden');
+      lastY = Math.max(0, y);
+    }, { passive: true });
+
+    window.addEventListener('DOMContentLoaded', renderApp);
+  </script>
+</body>
+</html>
